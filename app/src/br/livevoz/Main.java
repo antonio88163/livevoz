@@ -61,7 +61,9 @@ public class Main extends Activity {
             throw new RuntimeException(e);
         }
         voz = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
-            public void onInit(int st) { voz.setLanguage(new Locale("pt", "BR")); }
+            public void onInit(int st) {
+                if (st == TextToSpeech.SUCCESS && voz != null) voz.setLanguage(new Locale("pt", "BR"));
+            }
         });
         voz.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             public void onStart(String id) {}
