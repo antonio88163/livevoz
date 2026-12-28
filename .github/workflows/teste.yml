@@ -15,7 +15,7 @@ jobs:
         run: |
           export KEYSTORE="$RUNNER_TEMP/t.jks" KEYSTORE_PASSWORD=apenas-teste
           keytool -genkeypair -keystore "$KEYSTORE" -storepass $KEYSTORE_PASSWORD -keypass $KEYSTORE_PASSWORD -alias livevoz -keyalg RSA -keysize 2048 -validity 30 -dname CN=teste
-          bash build.sh 1
+          bash build.sh 999
       - name: Liberar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules

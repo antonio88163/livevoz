@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Chave de API da Web do Firebase. Vazia = o app não pede login. -->
+    <string name="firebase_key" translatable="false"></string>
+</resources>

@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.*;
+import android.util.DisplayMetrics;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.view.*;
@@ -24,7 +25,10 @@ public class Main extends Activity {
     private static final int VERMELHO = 0xffff2e74, CINZA = 0xff55557a, BOTAO = 0xff24244a,
             CARTAO = 0xff15152b, BORDA = 0xff26264a, APAGADO = 0xffa3a3c2;
     private final TextView[] numeros = new TextView[4];
-    private ScrollView rolagem;
+    private ScrollView rolagem, ajustesTela;
+    private FrameLayout janela;
+    private SharedPreferences prefs;
+    private TextView contaTikTok, contaApp;
     private long ultimaBusca;
     private String linkNovo;
     private final String[] tipos = {"Comentários", "Presentes", "Seguidores", "Curtidas"};
@@ -54,6 +58,7 @@ public class Main extends Activity {
 
     @Override public void onCreate(Bundle s) {
         super.onCreate(s);
+        prefs = getSharedPreferences("c", 0);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try (InputStream in = getAssets().open("js.js")) {
             js = new Scanner(in, "UTF-8").useDelimiter("\\A").next().trim();
@@ -201,6 +206,20 @@ public class Main extends Activity {
         dados.addView(estado, pe);
         situacao("● Desconectado", 0xffa3a3c2);
         topo.addView(dados, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView engrenagem = texto("⚙", 24);
+        engrenagem.setGravity(Gravity.CENTER);
+        engrenagem.setContentDescription("Configurações");
+        engrenagem.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44ffffff), caixaRedonda(0x22ffffff, 22), null));
+        engrenagem.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                atualizarContas();
+                ajustesTela.scrollTo(0, 0);
+                ajustesTela.setVisibility(View.VISIBLE);
+            }
+        });
+        LinearLayout.LayoutParams pg = new LinearLayout.LayoutParams(dp(44), dp(44));
+        pg.gravity = Gravity.TOP;
+        topo.addView(engrenagem, pg);
         raiz.addView(topo);
 
         LinearLayout entrar = cartao(raiz);
@@ -283,8 +302,12 @@ public class Main extends Activity {
         ge.setStroke(dp(1), BORDA);
         espera.setBackground(ge);
         tela.addView(espera);
+        tela.setBackground(caixaRedonda(Color.BLACK, 20));
+        tela.setClipToOutline(true);
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        int larguraLive = Math.min(m.widthPixels, dp(520)) - dp(32);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.40f));
+                Math.min(larguraLive * 16 / 9, (int) (m.heightPixels * 0.68f)));
         p.topMargin = dp(14);
         raiz.addView(tela, p);
 
@@ -329,30 +352,76 @@ public class Main extends Activity {
             }
         });
 
-        final LinearLayout op = new LinearLayout(this);
+        rolagem = new ScrollView(this);
+        rolagem.setFillViewport(true);
+        // no tablet ou no PC o conteúdo fica centralizado, sem esticar
+        FrameLayout meio = new FrameLayout(this);
+        int largura = getResources().getDisplayMetrics().widthPixels > dp(560) ? dp(520) : -1;
+        meio.addView(raiz, new FrameLayout.LayoutParams(largura, -2, Gravity.CENTER_HORIZONTAL));
+        rolagem.addView(meio);
+        janela = new FrameLayout(this);
+        janela.setBackgroundColor(0xff0b0b18);
+        janela.addView(rolagem);
+        montarAjustes();
+        janela.addView(ajustesTela);
+        if (Login.precisa(this)) janela.addView(new Login(this));
+        janela.addView(new Abertura(this));
+        setContentView(janela);
+        String salva = prefs.getString("foto", "");
+        if (salva.startsWith("https://")) baixar(salva);
+    }
+
+    private void montarAjustes() {
+        LinearLayout op = new LinearLayout(this);
         op.setOrientation(LinearLayout.VERTICAL);
-        op.setVisibility(View.GONE);
-        bt(raiz, "⚙  Opções e login", caixaRedonda(BOTAO, 16), new View.OnClickListener() {
-            public void onClick(View v) {
-                op.setVisibility(op.getVisibility() == View.GONE ? View.VISIBLE : View.GONE);
-            }
+        op.setPadding(dp(16), dp(16), dp(16), dp(28));
+
+        LinearLayout barra = new LinearLayout(this);
+        barra.setGravity(Gravity.CENTER_VERTICAL);
+        TextView voltar = texto("←", 24);
+        voltar.setGravity(Gravity.CENTER);
+        voltar.setContentDescription("Voltar");
+        voltar.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44ffffff), caixaRedonda(CARTAO, 22), null));
+        voltar.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { ajustesTela.setVisibility(View.GONE); }
         });
-        raiz.addView(op);
+        barra.addView(voltar, dp(44), dp(44));
+        TextView t = texto("Configurações", 22);
+        t.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        t.setPadding(dp(14), 0, 0, 0);
+        barra.addView(t);
+        op.addView(barra);
+
+        LinearLayout acesso = cartao(op);
+        titulo(acesso, "CONTA DO TIKTOK");
+        contaTikTok = texto("", 15);
+        acesso.addView(contaTikTok);
+        login(acesso, "Entrar com QR Code", "qrcode");
+        login(acesso, "Entrar com telefone", "phone-or-email/phone-password");
+        login(acesso, "Entrar com e-mail ou usuário", "phone-or-email/email");
+        bt(acesso, "Sair da conta do TikTok", caixaRedonda(0xff4a1d2f, 16), new View.OnClickListener() {
+            public void onClick(View v) { sairDoTikTok(); }
+        });
 
         LinearLayout leitura = cartao(op);
         titulo(leitura, "O QUE LER");
         for (int i = 0; i < 4; i++) {
-            ler[i] = chave(leitura, "Ler " + tipos[i].toLowerCase(), i < 2);
+            ler[i] = chave(leitura, "Ler " + tipos[i].toLowerCase(), "ler" + i, i < 2);
         }
-        nome = chave(leitura, "Dizer o nome", true);
+        nome = chave(leitura, "Dizer o nome", "nome", true);
 
         LinearLayout ajustes = cartao(op);
         titulo(ajustes, "VOZ");
         ajustes.addView(texto("Velocidade", 14));
         vel = new SeekBar(this);
         vel.setMax(100);
-        vel.setProgress(40);
+        vel.setProgress(prefs.getInt("vel", 40));
         vel.setPadding(dp(12), dp(10), dp(12), dp(6));
+        vel.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b, int v, boolean u) { prefs.edit().putInt("vel", v).apply(); }
+            public void onStartTrackingTouch(SeekBar b) {}
+            public void onStopTrackingTouch(SeekBar b) {}
+        });
         ajustes.addView(vel);
         bt(ajustes, "🔊  Testar voz", caixaRedonda(BOTAO, 16), new View.OnClickListener() {
             public void onClick(View v) {
@@ -361,24 +430,63 @@ public class Main extends Activity {
             }
         });
 
-        LinearLayout acesso = cartao(op);
-        titulo(acesso, "ENTRAR NO TIKTOK");
-        login(acesso, "Entrar com QR Code", "qrcode");
-        login(acesso, "Entrar com telefone", "phone-or-email/phone-password");
-        login(acesso, "Entrar com e-mail ou usuário", "phone-or-email/email");
+        if (getString(R.string.firebase_key).length() > 0) {
+            LinearLayout app = cartao(op);
+            titulo(app, "CONTA DO APP");
+            contaApp = texto("", 15);
+            app.addView(contaApp);
+            bt(app, "Sair do app", caixaRedonda(0xff4a1d2f, 16), new View.OnClickListener() {
+                public void onClick(View v) {
+                    prefs.edit().remove("email").apply();
+                    ajustesTela.setVisibility(View.GONE);
+                    janela.addView(new Login(Main.this));
+                }
+            });
+        }
 
-        rolagem = new ScrollView(this);
-        rolagem.setFillViewport(true);
-        // no tablet ou no PC o conteúdo fica centralizado, sem esticar
+        LinearLayout sobre = cartao(op);
+        titulo(sobre, "SOBRE");
+        String versao = "";
+        try {
+            versao = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignorado) {
+            // o próprio pacote sempre existe
+        }
+        sobre.addView(texto("Antônio Live, versão " + versao, 14));
+
+        ajustesTela = new ScrollView(this);
+        ajustesTela.setBackgroundColor(0xff0b0b18);
+        ajustesTela.setClickable(true);
+        ajustesTela.setVisibility(View.GONE);
         FrameLayout meio = new FrameLayout(this);
         int largura = getResources().getDisplayMetrics().widthPixels > dp(560) ? dp(520) : -1;
-        meio.addView(raiz, new FrameLayout.LayoutParams(largura, -2, Gravity.CENTER_HORIZONTAL));
-        rolagem.addView(meio);
-        FrameLayout janela = new FrameLayout(this);
-        janela.setBackgroundColor(0xff0b0b18);
-        janela.addView(rolagem);
-        janela.addView(new Abertura(this));
-        setContentView(janela);
+        meio.addView(op, new FrameLayout.LayoutParams(largura, -2, Gravity.CENTER_HORIZONTAL));
+        ajustesTela.addView(meio);
+    }
+
+    private void atualizarContas() {
+        String u = prefs.getString("u", "");
+        contaTikTok.setText(u.length() == 0 ? "Nenhum @ salvo ainda" : "@" + u);
+        if (contaApp != null) contaApp.setText(prefs.getString("email", ""));
+    }
+
+    private void sairDoTikTok() {
+        h.removeCallbacks(busca);
+        stopService(new Intent(this, Fundo.class));
+        android.webkit.CookieManager.getInstance().removeAllCookies(null);
+        android.webkit.CookieManager.getInstance().flush();
+        WebStorage.getInstance().deleteAllData();
+        web.loadUrl("about:blank");
+        web.setVisibility(View.INVISIBLE);
+        espera.setVisibility(View.VISIBLE);
+        selo.setVisibility(View.GONE);
+        fotoUrl = "";
+        prefs.edit().remove("foto").apply();
+        fotoPadrao();
+        aoVivo = visto = pediuLogin = false;
+        situacao("● Desconectado", 0xffa3a3c2);
+        ajustesTela.setVisibility(View.GONE);
+        Toast.makeText(this, "Saiu da conta do TikTok", Toast.LENGTH_SHORT).show();
     }
 
     private void fotoPadrao() {
@@ -392,12 +500,15 @@ public class Main extends Activity {
         return b;
     }
 
-    private Switch chave(LinearLayout onde, String t, boolean marcada) {
+    private Switch chave(LinearLayout onde, String t, final String id, boolean padrao) {
         Switch c = new Switch(this);
         c.setText(t);
         c.setTextSize(15);
         c.setTextColor(Color.WHITE);
-        c.setChecked(marcada);
+        c.setChecked(prefs.getBoolean(id, padrao));
+        c.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean v) { prefs.edit().putBoolean(id, v).apply(); }
+        });
         c.setPadding(0, dp(10), 0, dp(10));
         onde.addView(c, -1, -2);
         return c;
@@ -406,6 +517,7 @@ public class Main extends Activity {
     private void login(LinearLayout onde, String t, final String caminho) {
         bt(onde, t, caixaRedonda(BOTAO, 16), new View.OnClickListener() {
             public void onClick(View v) {
+                ajustesTela.setVisibility(View.GONE);
                 h.removeCallbacks(busca);
                 espera.setVisibility(View.GONE);
                 web.setVisibility(View.VISIBLE);
@@ -501,6 +613,7 @@ public class Main extends Activity {
 
     private void baixar(final String f) {
         fotoUrl = f;
+        prefs.edit().putString("foto", f).apply();
         new Thread() {
             public void run() {
                 try (InputStream in = new URL(f).openStream()) {
@@ -586,7 +699,10 @@ public class Main extends Activity {
         }
     }
 
-    @Override public void onBackPressed() { moveTaskToBack(true); }
+    @Override public void onBackPressed() {
+        if (ajustesTela.getVisibility() == View.VISIBLE) ajustesTela.setVisibility(View.GONE);
+        else moveTaskToBack(true);
+    }
 
     @Override public void onDestroy() {
         stopService(new Intent(this, Fundo.class));
