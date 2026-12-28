@@ -13,13 +13,13 @@ public class Fundo extends Service {
     @Override public void onCreate() {
         Notification.Builder b = new Notification.Builder(this)
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                .setContentTitle("LiveVoz ligado")
+                .setContentTitle("Antônio Live ligado")
                 .setContentText("Toca pra abrir")
                 .setContentIntent(PendingIntent.getActivity(this, 0,
                         new Intent(this, Main.class), PendingIntent.FLAG_IMMUTABLE));
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager.class).createNotificationChannel(
-                    new NotificationChannel("a", "LiveVoz", NotificationManager.IMPORTANCE_LOW));
+                    new NotificationChannel("a", "Antônio Live", NotificationManager.IMPORTANCE_LOW));
             b.setChannelId("a");
         }
         startForeground(1, b.build());

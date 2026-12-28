@@ -3,7 +3,10 @@ package br.livevoz;
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.speech.tts.TextToSpeech;
@@ -18,15 +21,20 @@ import org.json.JSONObject;
 
 public class Main extends Activity {
     private static final String REPO = "https://github.com/antonio88163/livevoz/";
-    private static final int VERMELHO = 0xffe11d48, CINZA = 0xff666b78, BOTAO = 0xff33384d;
+    private static final int VERMELHO = 0xffff2e74, CINZA = 0xff55557a, BOTAO = 0xff24244a,
+            CARTAO = 0xff15152b, BORDA = 0xff26264a, APAGADO = 0xffa3a3c2;
+    private final TextView[] numeros = new TextView[4];
+    private ScrollView rolagem;
+    private long ultimaBusca;
+    private String linkNovo;
     private final String[] tipos = {"Comentários", "Presentes", "Seguidores", "Curtidas"};
     private final int[] n = new int[4];
-    private final CheckBox[] ler = new CheckBox[4];
+    private final Switch[] ler = new Switch[4];
     private final Handler h = new Handler();
 
     private ImageView foto;
-    private TextView selo, conta, estado, espera, resumo, log;
-    private CheckBox nome;
+    private TextView selo, conta, estado, espera, log;
+    private Switch nome;
     private SeekBar vel;
     private WebView web;
     private TextToSpeech voz;
@@ -61,11 +69,23 @@ public class Main extends Activity {
             public void onError(String id) { acabou(id); }
         });
         montar();
-        procurarAtualizacao();
+    }
+
+    // confere se tem versão nova sempre que o app volta pra tela (no máximo a cada 10 min)
+    @Override public void onResume() {
+        super.onResume();
+        if (linkNovo == null && System.currentTimeMillis() - ultimaBusca > 600000) {
+            ultimaBusca = System.currentTimeMillis();
+            procurarAtualizacao();
+        }
     }
 
     private void acabou(String id) {
         if (id.startsWith("m") && fila > 0) fila--;
+    }
+
+    private int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
     private TextView texto(String t, float tam) {
@@ -76,18 +96,54 @@ public class Main extends Activity {
         return v;
     }
 
-    private Button bt(LinearLayout onde, String t, int cor, View.OnClickListener c) {
-        Button b = new Button(this);
-        b.setText(t);
-        b.setTextColor(Color.WHITE);
-        b.setAllCaps(false);
+    private TextView titulo(LinearLayout onde, String t) {
+        TextView v = texto(t, 12);
+        v.setTextColor(APAGADO);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setLetterSpacing(0.12f);
+        v.setPadding(0, 0, 0, dp(8));
+        onde.addView(v);
+        return v;
+    }
+
+    private GradientDrawable caixaRedonda(int cor, float raio) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(cor);
-        g.setCornerRadius(40);
-        b.setBackground(g);
-        b.setOnClickListener(c);
+        g.setCornerRadius(dp(raio));
+        return g;
+    }
+
+    private GradientDrawable degrade(float raio, int... cores) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, cores);
+        g.setCornerRadius(dp(raio));
+        return g;
+    }
+
+    private LinearLayout cartao(LinearLayout onde) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = caixaRedonda(CARTAO, 20);
+        g.setStroke(dp(1), BORDA);
+        c.setBackground(g);
+        c.setPadding(dp(16), dp(16), dp(16), dp(16));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.topMargin = 18;
+        p.topMargin = dp(14);
+        onde.addView(c, p);
+        return c;
+    }
+
+    private Button bt(LinearLayout onde, String t, GradientDrawable fundo, View.OnClickListener c) {
+        Button b = new Button(this);
+        b.setText(t);
+        b.setTextSize(15);
+        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setTextColor(Color.WHITE);
+        b.setAllCaps(false);
+        b.setStateListAnimator(null);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44ffffff), fundo, null));
+        b.setOnClickListener(c);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(52));
+        p.topMargin = dp(10);
         onde.addView(b, p);
         return b;
     }
@@ -95,52 +151,70 @@ public class Main extends Activity {
     private GradientDrawable anel(int cor) {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(0xff333845);
-        g.setStroke(8, cor);
+        g.setColor(CARTAO);
+        g.setStroke(dp(3), cor);
         return g;
+    }
+
+    private void situacao(String t, int cor) {
+        estado.setText(t);
+        estado.setTextColor(cor);
+        estado.setBackground(caixaRedonda((cor & 0x00ffffff) | 0x22000000, 20));
     }
 
     private void montar() {
         raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
-        raiz.setPadding(32, 48, 32, 32);
-        raiz.setBackgroundColor(0xff12141f);
+        raiz.setPadding(dp(16), dp(16), dp(16), dp(28));
 
         LinearLayout topo = new LinearLayout(this);
         topo.setGravity(Gravity.CENTER_VERTICAL);
+        topo.setPadding(dp(16), dp(18), dp(16), dp(18));
+        topo.setBackground(degrade(24, 0xff3a1250, 0xff1b1b45, 0xff0f2f45));
         FrameLayout moldura = new FrameLayout(this);
         foto = new ImageView(this);
-        foto.setBackground(anel(CINZA));
-        foto.setPadding(10, 10, 10, 10);
-        moldura.addView(foto, 200, 200);
-        selo = texto(" LIVE ", 11);
-        selo.setBackgroundColor(VERMELHO);
+        foto.setBackground(anel(VERMELHO));
+        foto.setPadding(dp(5), dp(5), dp(5), dp(5));
+        fotoPadrao();
+        moldura.addView(foto, dp(72), dp(72));
+        selo = texto(" AO VIVO ", 10);
+        selo.setTypeface(Typeface.DEFAULT_BOLD);
+        selo.setBackground(caixaRedonda(VERMELHO, 8));
         selo.setVisibility(View.GONE);
         moldura.addView(selo, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
-        topo.addView(moldura, 200, 200);
+        topo.addView(moldura, dp(72), dp(72));
         LinearLayout dados = new LinearLayout(this);
         dados.setOrientation(LinearLayout.VERTICAL);
-        dados.setPadding(30, 0, 0, 0);
-        conta = texto("LiveVoz", 20);
+        dados.setPadding(dp(14), 0, 0, 0);
+        TextView marca = texto("Antônio Live", 23);
+        marca.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        dados.addView(marca);
+        conta = texto("Teu chat em voz alta", 13);
+        conta.setTextColor(APAGADO);
         dados.addView(conta);
-        estado = texto("● Desconectado", 14);
-        dados.addView(estado);
+        estado = texto("", 12);
+        estado.setPadding(dp(10), dp(4), dp(10), dp(4));
+        LinearLayout.LayoutParams pe = new LinearLayout.LayoutParams(-2, -2);
+        pe.topMargin = dp(8);
+        dados.addView(estado, pe);
+        situacao("● Desconectado", 0xffa3a3c2);
         topo.addView(dados);
         raiz.addView(topo);
 
+        LinearLayout entrar = cartao(raiz);
+        titulo(entrar, "TEU @ DO TIKTOK");
         final EditText usuario = new EditText(this);
         usuario.setHint("@teu_usuario");
         usuario.setSingleLine(true);
+        usuario.setTextSize(16);
         usuario.setTextColor(Color.WHITE);
-        usuario.setHintTextColor(CINZA);
+        usuario.setHintTextColor(0xff66668a);
+        usuario.setBackground(caixaRedonda(0xff0e0e20, 14));
+        usuario.setPadding(dp(14), dp(13), dp(14), dp(13));
         usuario.setText(getSharedPreferences("c", 0).getString("u", ""));
-        raiz.addView(usuario);
+        entrar.addView(usuario, -1, -2);
 
-        final LinearLayout op = new LinearLayout(this);
-        op.setOrientation(LinearLayout.VERTICAL);
-        op.setVisibility(View.GONE);
-
-        bt(raiz, "Conectar na minha live", VERMELHO, new View.OnClickListener() {
+        bt(entrar, "▶  Conectar na minha live", degrade(16, 0xffff2e74, 0xff8b2cf5), new View.OnClickListener() {
             public void onClick(View v) {
                 String u = usuario.getText().toString().trim().replace("@", "").toLowerCase(Locale.ROOT);
                 if (!u.matches("[a-z0-9_.]+")) {
@@ -148,7 +222,7 @@ public class Main extends Activity {
                     return;
                 }
                 if (!u.equals(nick)) {
-                    foto.setImageDrawable(null);
+                    fotoPadrao();
                     fotoUrl = "";
                 }
                 nick = u;
@@ -156,7 +230,7 @@ public class Main extends Activity {
                 abrir();
             }
         });
-        bt(raiz, "Abrir o TikTok pra começar a live", BOTAO, new View.OnClickListener() {
+        bt(entrar, "Abrir o TikTok pra começar a live", caixaRedonda(BOTAO, 16), new View.OnClickListener() {
             public void onClick(View v) {
                 for (String p : new String[]{"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"}) {
                     Intent i = getPackageManager().getLaunchIntentForPackage(p);
@@ -200,82 +274,143 @@ public class Main extends Activity {
         android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setVisibility(View.INVISIBLE);
         tela.addView(web);
-        espera = texto("A tua live aparece aqui quando tu abrir", 14);
+        espera = texto("📺\n\nA tua live aparece aqui\nquando tu conectar", 14);
+        espera.setTextColor(APAGADO);
         espera.setGravity(Gravity.CENTER);
-        espera.setBackgroundColor(0xff1f2440);
+        GradientDrawable ge = caixaRedonda(CARTAO, 20);
+        ge.setStroke(dp(1), BORDA);
+        espera.setBackground(ge);
         tela.addView(espera);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.45f));
-        p.topMargin = 24;
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.40f));
+        p.topMargin = dp(14);
         raiz.addView(tela, p);
 
-        resumo = texto("", 14);
-        resumo.setPadding(0, 20, 0, 20);
-        raiz.addView(resumo);
-        contar();
-        log = texto("", 16);
-        log.setBackgroundColor(0xff1f2440);
-        log.setPadding(24, 24, 24, 24);
-        log.setMinLines(6);
-        log.setMaxLines(20);
-        raiz.addView(log, -1, -2);
+        int[] cores = {0xff14c8e8, 0xffffc23d, 0xff4ade80, 0xffff2e74};
+        for (int linha = 0; linha < 2; linha++) {
+            LinearLayout l = new LinearLayout(this);
+            for (int col = 0; col < 2; col++) {
+                int i = linha * 2 + col;
+                LinearLayout q = new LinearLayout(this);
+                q.setOrientation(LinearLayout.VERTICAL);
+                q.setBackground(caixaRedonda(CARTAO, 18));
+                q.setPadding(dp(16), dp(12), dp(16), dp(12));
+                numeros[i] = texto("0", 26);
+                numeros[i].setTextColor(cores[i]);
+                numeros[i].setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+                q.addView(numeros[i]);
+                TextView nomeTipo = texto(tipos[i], 12);
+                nomeTipo.setTextColor(APAGADO);
+                q.addView(nomeTipo);
+                LinearLayout.LayoutParams pq = new LinearLayout.LayoutParams(0, -2, 1);
+                if (col == 1) pq.leftMargin = dp(10);
+                l.addView(q, pq);
+            }
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2);
+            pl.topMargin = dp(linha == 0 ? 14 : 10);
+            raiz.addView(l, pl);
+        }
 
-        bt(raiz, "Calar / limpar fila", BOTAO, new View.OnClickListener() {
+        LinearLayout chat = cartao(raiz);
+        titulo(chat, "CHAT");
+        log = texto("", 15);
+        log.setHint("Os comentários aparecem aqui");
+        log.setHintTextColor(0xff66668a);
+        log.setLineSpacing(dp(4), 1);
+        log.setMinLines(5);
+        log.setMaxLines(14);
+        chat.addView(log, -1, -2);
+        bt(chat, "🔇  Calar / limpar fila", caixaRedonda(BOTAO, 16), new View.OnClickListener() {
             public void onClick(View v) {
                 voz.stop();
                 fila = 0;
             }
         });
-        bt(raiz, "⚙ Opções e login", BOTAO, new View.OnClickListener() {
+
+        final LinearLayout op = new LinearLayout(this);
+        op.setOrientation(LinearLayout.VERTICAL);
+        op.setVisibility(View.GONE);
+        bt(raiz, "⚙  Opções e login", caixaRedonda(BOTAO, 16), new View.OnClickListener() {
             public void onClick(View v) {
                 op.setVisibility(op.getVisibility() == View.GONE ? View.VISIBLE : View.GONE);
             }
         });
+        raiz.addView(op);
 
+        LinearLayout leitura = cartao(op);
+        titulo(leitura, "O QUE LER");
         for (int i = 0; i < 4; i++) {
-            ler[i] = caixa(op, "Ler " + tipos[i].toLowerCase(), i < 2);
+            ler[i] = chave(leitura, "Ler " + tipos[i].toLowerCase(), i < 2);
         }
-        nome = caixa(op, "Dizer o nome", true);
-        op.addView(texto("Velocidade da voz", 14));
+        nome = chave(leitura, "Dizer o nome", true);
+
+        LinearLayout ajustes = cartao(op);
+        titulo(ajustes, "VOZ");
+        ajustes.addView(texto("Velocidade", 14));
         vel = new SeekBar(this);
         vel.setMax(100);
         vel.setProgress(40);
-        op.addView(vel);
-        bt(op, "Testar voz", BOTAO, new View.OnClickListener() {
+        vel.setPadding(dp(12), dp(10), dp(12), dp(6));
+        ajustes.addView(vel);
+        bt(ajustes, "🔊  Testar voz", caixaRedonda(BOTAO, 16), new View.OnClickListener() {
             public void onClick(View v) {
                 ajustarVelocidade();
                 falar("Essa é a voz que vai ler o teu chat.");
             }
         });
-        login(op, "Entrar com QR Code", "qrcode");
-        login(op, "Entrar com telefone", "phone-or-email/phone-password");
-        login(op, "Entrar com e-mail ou usuário", "phone-or-email/email");
-        raiz.addView(op);
 
-        ScrollView rolagem = new ScrollView(this);
-        rolagem.setBackgroundColor(0xff12141f);
-        rolagem.addView(raiz);
-        setContentView(rolagem);
+        LinearLayout acesso = cartao(op);
+        titulo(acesso, "ENTRAR NO TIKTOK");
+        login(acesso, "Entrar com QR Code", "qrcode");
+        login(acesso, "Entrar com telefone", "phone-or-email/phone-password");
+        login(acesso, "Entrar com e-mail ou usuário", "phone-or-email/email");
+
+        rolagem = new ScrollView(this);
+        rolagem.setFillViewport(true);
+        // no tablet ou no PC o conteúdo fica centralizado, sem esticar
+        FrameLayout meio = new FrameLayout(this);
+        int largura = getResources().getDisplayMetrics().widthPixels > dp(560) ? dp(520) : -1;
+        meio.addView(raiz, new FrameLayout.LayoutParams(largura, -2, Gravity.CENTER_HORIZONTAL));
+        rolagem.addView(meio);
+        FrameLayout janela = new FrameLayout(this);
+        janela.setBackgroundColor(0xff0b0b18);
+        janela.addView(rolagem);
+        janela.addView(new Abertura(this));
+        setContentView(janela);
     }
 
-    private CheckBox caixa(LinearLayout onde, String t, boolean marcada) {
-        CheckBox c = new CheckBox(this);
+    private void fotoPadrao() {
+        foto.setImageBitmap(redonda(desenhar(getDrawable(R.mipmap.ic))));
+    }
+
+    private Bitmap desenhar(Drawable d) {
+        Bitmap b = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888);
+        d.setBounds(0, 0, 200, 200);
+        d.draw(new Canvas(b));
+        return b;
+    }
+
+    private Switch chave(LinearLayout onde, String t, boolean marcada) {
+        Switch c = new Switch(this);
         c.setText(t);
+        c.setTextSize(15);
         c.setTextColor(Color.WHITE);
         c.setChecked(marcada);
-        onde.addView(c);
+        c.setPadding(0, dp(10), 0, dp(10));
+        onde.addView(c, -1, -2);
         return c;
     }
 
     private void login(LinearLayout onde, String t, final String caminho) {
-        bt(onde, t, BOTAO, new View.OnClickListener() {
+        bt(onde, t, caixaRedonda(BOTAO, 16), new View.OnClickListener() {
             public void onClick(View v) {
                 h.removeCallbacks(busca);
                 espera.setVisibility(View.GONE);
                 web.setVisibility(View.VISIBLE);
+                rolagem.smoothScrollTo(0, ((View) web.getParent()).getTop());
                 web.loadUrl("https://www.tiktok.com/login/" + caminho);
                 web.requestFocus();
-                estado.setText("● Entra ali e depois toca em Conectar");
+                situacao("● Entra ali e toca em Conectar", 0xffffc23d);
             }
         });
     }
@@ -287,8 +422,7 @@ public class Main extends Activity {
     private void abrir() {
         startService(new Intent(this, Fundo.class));
         conta.setText("@" + nick);
-        estado.setText("● Procurando a tua live...");
-        estado.setTextColor(Color.WHITE);
+        situacao("● Procurando a tua live...", 0xffffc23d);
         visto = aoVivo = false;
         vezes = 0;
         recarga = inicio = System.currentTimeMillis();
@@ -308,7 +442,7 @@ public class Main extends Activity {
         if (login) {
             if (!pediuLogin) {
                 pediuLogin = true;
-                estado.setText("● Entra na tua conta ali embaixo");
+                situacao("● Entra na tua conta ali embaixo", 0xffffc23d);
                 falar("Entra na tua conta do TikTok.");
             }
             return;
@@ -331,8 +465,7 @@ public class Main extends Activity {
         aoVivo = on;
         selo.setVisibility(on ? View.VISIBLE : View.GONE);
         foto.setBackground(anel(on ? VERMELHO : CINZA));
-        estado.setText(on ? "● AO VIVO, conectado" : "● Offline. Abre a tua live.");
-        estado.setTextColor(on ? 0xff4ade80 : 0xfff87171);
+        situacao(on ? "● AO VIVO, conectado" : "● Offline. Abre a tua live.", on ? 0xff4ade80 : 0xfff87171);
         falar(on ? "Conectado à tua live." : "Não está conectado à live. Abre a tua live.");
     }
 
@@ -353,11 +486,7 @@ public class Main extends Activity {
     }
 
     private void contar() {
-        StringBuilder s = new StringBuilder();
-        for (int i = 0; i < 4; i++) {
-            s.append(tipos[i]).append(": ").append(n[i]).append(i == 1 ? "\n" : "   ");
-        }
-        resumo.setText(s);
+        for (int i = 0; i < 4; i++) numeros[i].setText(String.valueOf(n[i]));
     }
 
     private void ajustarVelocidade() {
@@ -411,7 +540,7 @@ public class Main extends Activity {
                     int atual = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
                     if (v.getInt("versionCode") <= atual || !url.startsWith(REPO)) return;
                     runOnUiThread(new Runnable() {
-                        public void run() { avisar(url); }
+                        public void run() { linkNovo = url; avisar(url); }
                     });
                 } catch (Exception ignorado) {
                     // sem internet ou sem versão publicada
@@ -427,7 +556,9 @@ public class Main extends Activity {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             }
         };
-        bt(raiz, "⬇ Atualizar o LiveVoz", 0xff16a34a, baixarNova);
+        Button novo = bt(raiz, "⬇  Atualizar o app", caixaRedonda(0xff16a34a, 16), baixarNova);
+        raiz.removeView(novo);
+        raiz.addView(novo, 1);
         new AlertDialog.Builder(this)
                 .setTitle("Tem versão nova")
                 .setMessage("Baixa e toca em Instalar pra atualizar.")
