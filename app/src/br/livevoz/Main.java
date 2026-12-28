@@ -197,7 +197,7 @@ public class Main extends Activity {
                 return false;
             }
         });
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setVisibility(View.INVISIBLE);
         tela.addView(web);
         espera = texto("A tua live aparece aqui quando tu abrir", 14);
