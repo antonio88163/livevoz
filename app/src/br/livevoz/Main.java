@@ -200,7 +200,7 @@ public class Main extends Activity {
         pe.topMargin = dp(8);
         dados.addView(estado, pe);
         situacao("● Desconectado", 0xffa3a3c2);
-        topo.addView(dados);
+        topo.addView(dados, new LinearLayout.LayoutParams(0, -2, 1));
         raiz.addView(topo);
 
         LinearLayout entrar = cartao(raiz);
