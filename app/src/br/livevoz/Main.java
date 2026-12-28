@@ -247,6 +247,9 @@ public class Main extends Activity {
                     fotoUrl = "";
                 }
                 nick = u;
+                ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                        .hideSoftInputFromWindow(v.getWindowToken(), 0);
+                usuario.clearFocus();
                 getSharedPreferences("c", 0).edit().putString("u", nick).apply();
                 abrir();
             }
