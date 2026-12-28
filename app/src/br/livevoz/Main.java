@@ -21,8 +21,8 @@ import org.json.JSONObject;
 
 public class Main extends Activity {
     private static final String REPO = "https://github.com/antonio88163/livevoz/";
-    private static final int VERMELHO = 0xffff2e74, CINZA = 0xff55557a, BOTAO = 0xff24244a,
-            CARTAO = 0xff15152b, BORDA = 0xff26264a, APAGADO = 0xffa3a3c2;
+    private static final int VERMELHO = 0xffff2e74, CINZA = 0xff55524a, OURO = 0xffe9ba46, ESCURO = 0xff1a1304, BOTAO = 0xff232226,
+            CARTAO = 0xff141417, BORDA = 0xff3b321d, APAGADO = 0xffa9a498;
     private final TextView[] numeros = new TextView[4];
     private ScrollView rolagem, ajustesTela;
     private FrameLayout janela;
@@ -104,7 +104,7 @@ public class Main extends Activity {
 
     private TextView titulo(LinearLayout onde, String t) {
         TextView v = texto(t, 12);
-        v.setTextColor(APAGADO);
+        v.setTextColor(OURO);
         v.setTypeface(Typeface.DEFAULT_BOLD);
         v.setLetterSpacing(0.12f);
         v.setPadding(0, 0, 0, dp(8));
@@ -176,10 +176,12 @@ public class Main extends Activity {
         LinearLayout topo = new LinearLayout(this);
         topo.setGravity(Gravity.CENTER_VERTICAL);
         topo.setPadding(dp(16), dp(18), dp(16), dp(18));
-        topo.setBackground(degrade(24, 0xff3a1250, 0xff1b1b45, 0xff0f2f45));
+        GradientDrawable capa = degrade(24, 0xff2b2210, 0xff17151a, 0xff0f0e11);
+        capa.setStroke(dp(1), 0x99e9ba46);
+        topo.setBackground(capa);
         FrameLayout moldura = new FrameLayout(this);
         foto = new ImageView(this);
-        foto.setBackground(anel(VERMELHO));
+        foto.setBackground(anel(OURO));
         foto.setPadding(dp(5), dp(5), dp(5), dp(5));
         fotoPadrao();
         moldura.addView(foto, dp(72), dp(72));
@@ -194,6 +196,7 @@ public class Main extends Activity {
         dados.setPadding(dp(14), 0, 0, 0);
         TextView marca = texto("Antônio Live", 23);
         marca.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        marca.setTextColor(0xfff4d27a);
         dados.addView(marca);
         conta = texto("Teu chat em voz alta", 13);
         conta.setTextColor(APAGADO);
@@ -203,7 +206,7 @@ public class Main extends Activity {
         LinearLayout.LayoutParams pe = new LinearLayout.LayoutParams(-2, -2);
         pe.topMargin = dp(8);
         dados.addView(estado, pe);
-        situacao("● Desconectado", 0xffa3a3c2);
+        situacao("● Desconectado", 0xffa9a498);
         topo.addView(dados, new LinearLayout.LayoutParams(0, -2, 1));
         TextView engrenagem = texto("⚙", 24);
         engrenagem.setGravity(Gravity.CENTER);
@@ -228,13 +231,13 @@ public class Main extends Activity {
         usuario.setSingleLine(true);
         usuario.setTextSize(16);
         usuario.setTextColor(Color.WHITE);
-        usuario.setHintTextColor(0xff66668a);
-        usuario.setBackground(caixaRedonda(0xff0e0e20, 14));
+        usuario.setHintTextColor(0xff6f6a60);
+        usuario.setBackground(caixaRedonda(0xff0c0c0e, 14));
         usuario.setPadding(dp(14), dp(13), dp(14), dp(13));
         usuario.setText(getSharedPreferences("c", 0).getString("u", ""));
         entrar.addView(usuario, -1, -2);
 
-        bt(entrar, "▶  Conectar na minha live", degrade(16, 0xffff2e74, 0xff8b2cf5), new View.OnClickListener() {
+        Button conectar = bt(entrar, "▶  Conectar na minha live", degrade(16, 0xffffe7a3, 0xffe9ba46, 0xffc8922a), new View.OnClickListener() {
             public void onClick(View v) {
                 String u = usuario.getText().toString().trim().replace("@", "").toLowerCase(Locale.ROOT);
                 if (!u.matches("[a-z0-9_.]+")) {
@@ -253,6 +256,7 @@ public class Main extends Activity {
                 abrir();
             }
         });
+        conectar.setTextColor(ESCURO);
         bt(entrar, "Abrir o TikTok pra começar a live", caixaRedonda(BOTAO, 16), new View.OnClickListener() {
             public void onClick(View v) {
                 for (String p : new String[]{"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"}) {
@@ -297,9 +301,15 @@ public class Main extends Activity {
         android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setVisibility(View.INVISIBLE);
         tela.addView(web);
-        espera = texto("📺\n\nA tua live aparece aqui\nquando tu conectar", 14);
+        espera = texto("A tua live aparece aqui\nquando tu conectar", 14);
         espera.setTextColor(APAGADO);
         espera.setGravity(Gravity.CENTER);
+        Drawable marcaEspera = getDrawable(R.mipmap.ic);
+        marcaEspera.setBounds(0, 0, dp(72), dp(72));
+        espera.setCompoundDrawables(null, marcaEspera, null, null);
+        espera.setCompoundDrawablePadding(dp(14));
+        espera.setPadding(0, dp(90), 0, 0);
+        espera.setGravity(Gravity.CENTER_HORIZONTAL);
         GradientDrawable ge = caixaRedonda(CARTAO, 20);
         ge.setStroke(dp(1), BORDA);
         espera.setBackground(ge);
@@ -309,17 +319,18 @@ public class Main extends Activity {
         p.topMargin = dp(14);
         raiz.addView(tela, p);
 
-        int[] cores = {0xff14c8e8, 0xffffc23d, 0xff4ade80, 0xffff2e74};
-        for (int linha = 0; linha < 2; linha++) {
+                for (int linha = 0; linha < 2; linha++) {
             LinearLayout l = new LinearLayout(this);
             for (int col = 0; col < 2; col++) {
                 int i = linha * 2 + col;
                 LinearLayout q = new LinearLayout(this);
                 q.setOrientation(LinearLayout.VERTICAL);
-                q.setBackground(caixaRedonda(CARTAO, 18));
+                GradientDrawable gq = caixaRedonda(CARTAO, 18);
+                gq.setStroke(dp(1), BORDA);
+                q.setBackground(gq);
                 q.setPadding(dp(16), dp(12), dp(16), dp(12));
                 numeros[i] = texto("0", 26);
-                numeros[i].setTextColor(cores[i]);
+                numeros[i].setTextColor(0xfff4d27a);
                 numeros[i].setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
                 q.addView(numeros[i]);
                 TextView nomeTipo = texto(tipos[i], 12);
@@ -338,7 +349,7 @@ public class Main extends Activity {
         titulo(chat, "CHAT");
         log = texto("", 15);
         log.setHint("Os comentários aparecem aqui");
-        log.setHintTextColor(0xff66668a);
+        log.setHintTextColor(0xff6f6a60);
         log.setLineSpacing(dp(4), 1);
         log.setMinLines(5);
         log.setMaxLines(14);
@@ -358,7 +369,7 @@ public class Main extends Activity {
         meio.addView(raiz, new FrameLayout.LayoutParams(largura, -2, Gravity.CENTER_HORIZONTAL));
         rolagem.addView(meio);
         janela = new FrameLayout(this);
-        janela.setBackgroundColor(0xff0b0b18);
+        janela.setBackgroundColor(0xff09090b);
         janela.addView(rolagem);
         montarAjustes();
         janela.addView(ajustesTela);
@@ -453,7 +464,7 @@ public class Main extends Activity {
         sobre.addView(texto("Antônio Live, versão " + versao, 14));
 
         ajustesTela = new ScrollView(this);
-        ajustesTela.setBackgroundColor(0xff0b0b18);
+        ajustesTela.setBackgroundColor(0xff09090b);
         ajustesTela.setClickable(true);
         ajustesTela.setVisibility(View.GONE);
         FrameLayout meio = new FrameLayout(this);
@@ -482,7 +493,7 @@ public class Main extends Activity {
         prefs.edit().remove("foto").apply();
         fotoPadrao();
         aoVivo = visto = pediuLogin = false;
-        situacao("● Desconectado", 0xffa3a3c2);
+        situacao("● Desconectado", 0xffa9a498);
         ajustesTela.setVisibility(View.GONE);
         Toast.makeText(this, "Saiu da conta do TikTok", Toast.LENGTH_SHORT).show();
     }
@@ -576,7 +587,7 @@ public class Main extends Activity {
         if (!on && !fim && System.currentTimeMillis() - inicio < 12000) return;
         aoVivo = on;
         selo.setVisibility(on ? View.VISIBLE : View.GONE);
-        foto.setBackground(anel(on ? VERMELHO : CINZA));
+        foto.setBackground(anel(on ? OURO : CINZA));
         situacao(on ? "● AO VIVO, conectado" : "● Offline. Abre a tua live.", on ? 0xff4ade80 : 0xfff87171);
         falar(on ? "Conectado à tua live." : "Não está conectado à live. Abre a tua live.");
     }
@@ -669,7 +680,8 @@ public class Main extends Activity {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             }
         };
-        Button novo = bt(raiz, "⬇  Atualizar o app", caixaRedonda(0xff16a34a, 16), baixarNova);
+        Button novo = bt(raiz, "⬇  Atualizar o app", degrade(16, 0xffffe7a3, 0xffc8922a), baixarNova);
+        novo.setTextColor(ESCURO);
         raiz.removeView(novo);
         raiz.addView(novo, 1);
         new AlertDialog.Builder(this)

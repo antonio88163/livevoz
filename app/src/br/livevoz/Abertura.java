@@ -42,9 +42,9 @@ public class Abertura extends View {
 
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), cx = w / 2, cy = getHeight() / 2 - 60 * d;
-        c.drawColor(0xff0b0b18);
+        c.drawColor(0xff09090b);
 
-        p.setShader(new RadialGradient(cx, cy, 220 * d, 0x668b2cf5, 0x000b0b18, Shader.TileMode.CLAMP));
+        p.setShader(new RadialGradient(cx, cy, 220 * d, 0x55e9ba46, 0x0009090b, Shader.TileMode.CLAMP));
         c.drawCircle(cx, cy, 220 * d, p);
         p.setShader(null);
 
@@ -62,15 +62,15 @@ public class Abertura extends View {
 
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        p.setColor(Color.WHITE);
+        p.setColor(0xfff4d27a);
         p.setTextSize(34 * d);
         c.drawText("Antônio Live", cx, cy + 122 * d, p);
         p.setTypeface(Typeface.DEFAULT);
-        p.setColor(0xffa3a3c2);
+        p.setColor(0xffa9a498);
         p.setTextSize(15 * d);
         c.drawText("Teu chat em voz alta", cx, cy + 148 * d, p);
 
-        p.setColor(0xffff2e74);
+        p.setColor(0xffe9ba46);
         for (int i = 0; i < 9; i++) {
             float alt = (8 + 22 * (float) Math.abs(Math.sin(t * 14 + i * 0.7))) * d;
             float x = cx + (i - 4) * 12 * d, y = cy + 195 * d;
@@ -78,9 +78,9 @@ public class Abertura extends View {
         }
 
         float larg = 180 * d, y = cy + 235 * d;
-        p.setColor(0xff23233f);
+        p.setColor(0xff2a261c);
         c.drawRoundRect(cx - larg / 2, y, cx + larg / 2, y + 5 * d, 3 * d, 3 * d, p);
-        p.setColor(0xff14c8e8);
+        p.setColor(0xfff4d27a);
         c.drawRoundRect(cx - larg / 2, y, cx - larg / 2 + larg * t, y + 5 * d, 3 * d, 3 * d, p);
     }
 }

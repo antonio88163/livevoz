@@ -33,7 +33,7 @@ public class Login extends ScrollView {
         a = atividade;
         chave = a.getString(R.string.firebase_key);
         prefs = a.getSharedPreferences("c", 0);
-        setBackgroundColor(0xff0b0b18);
+        setBackgroundColor(0xff09090b);
         setFillViewport(true);
         setClickable(true);
 
@@ -50,7 +50,7 @@ public class Login extends ScrollView {
         t.setPadding(0, dp(14), 0, dp(2));
         c.addView(t);
         TextView sub = texto("Entra pra usar o app", 14);
-        sub.setTextColor(0xffa3a3c2);
+        sub.setTextColor(0xffa9a498);
         sub.setPadding(0, 0, 0, dp(16));
         c.addView(sub);
 
@@ -90,10 +90,10 @@ public class Login extends ScrollView {
         e.setHint(dica);
         e.setInputType(tipo);
         e.setTextColor(Color.WHITE);
-        e.setHintTextColor(0xff66668a);
+        e.setHintTextColor(0xff6f6a60);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xff15152b);
-        g.setStroke(dp(1), 0xff26264a);
+        g.setColor(0xff141417);
+        g.setStroke(dp(1), 0xff3b321d);
         g.setCornerRadius(dp(14));
         e.setBackground(g);
         e.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -107,10 +107,10 @@ public class Login extends ScrollView {
         Button b = new Button(a);
         b.setText(s);
         b.setAllCaps(false);
-        b.setTextColor(Color.WHITE);
+        b.setTextColor(forte ? 0xff1a1304 : Color.WHITE);
         b.setStateListAnimator(null);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                forte ? new int[]{0xffff2e74, 0xff8b2cf5} : new int[]{0xff24244a, 0xff24244a});
+                forte ? new int[]{0xffffe7a3, 0xffc8922a} : new int[]{0xff232226, 0xff232226});
         g.setCornerRadius(dp(16));
         b.setBackground(g);
         b.setOnClickListener(new OnClickListener() { public void onClick(View v) { r.run(); } });
