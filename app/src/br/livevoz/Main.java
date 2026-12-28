@@ -9,7 +9,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.*;
-import android.util.DisplayMetrics;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.view.*;
@@ -305,12 +304,8 @@ public class Main extends Activity {
         ge.setStroke(dp(1), BORDA);
         espera.setBackground(ge);
         tela.addView(espera);
-        tela.setBackground(caixaRedonda(Color.BLACK, 20));
-        tela.setClipToOutline(true);
-        DisplayMetrics m = getResources().getDisplayMetrics();
-        int larguraLive = Math.min(m.widthPixels, dp(520)) - dp(32);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,
-                Math.min(larguraLive * 16 / 9, (int) (m.heightPixels * 0.68f)));
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.45f));
         p.topMargin = dp(14);
         raiz.addView(tela, p);
 

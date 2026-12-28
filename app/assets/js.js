@@ -21,11 +21,6 @@ var chat=!!document.querySelector('[data-e2e="chat-message"],[data-e2e="social-m
 var on=meu&&!fim&&(w.lvon===true||chat);
 if(!meu&&!login)document.querySelectorAll('video,audio').forEach(function(v){v.muted=true;v.pause()});
 LV.status(on,fim||w.lvon===false,w.lvf||'',login,meu);
-// deixa só o vídeo da live, preenchendo o quadro
-if(meu&&!login){var v=[].slice.call(document.querySelectorAll('video')).sort(function(x,y){return y.videoWidth*y.videoHeight-x.videoWidth*x.videoHeight})[0];
- if(v){var put=function(e,k,val){e.style.setProperty(k,val,'important')};
-  [['position','fixed'],['left','0'],['top','0'],['width','100vw'],['height','100vh'],['max-width','none'],['max-height','none'],['object-fit','cover'],['z-index','2147483647'],['transform','none'],['background','#000']].forEach(function(c){put(v,c[0],c[1])});
-  for(var x=v.parentElement;x&&x!==document.body;x=x.parentElement){put(x,'transform','none');put(x,'filter','none');put(x,'perspective','none');put(x,'contain','none');put(x,'will-change','auto');put(x,'z-index','auto')}}}
 w.lvst={on:on};
 var SEL='[data-e2e="chat-message"],[data-e2e="social-message"],[data-e2e="gift-message"]';
 var GIFT=/^(sent|enviou|mandou)\s+/i,FOL=/^(followed|seguiu|começou a seguir)/i,LIK=/^(liked|curtiu)/i;
