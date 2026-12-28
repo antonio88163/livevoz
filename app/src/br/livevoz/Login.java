@@ -81,6 +81,7 @@ public class Login extends ScrollView {
         v.setText(s);
         v.setTextSize(tam);
         v.setTextColor(Color.WHITE);
+        v.setGravity(Gravity.CENTER);
         return v;
     }
 
